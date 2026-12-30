@@ -88,6 +88,26 @@ question to me.
 
 That is the division I want: the agent carries the conversation, and the decisions that are mine come to me.
 
+## Personal data: from a law to a mechanism
+
+The product talked to people, so it held personal data, and GDPR applied. A privacy policy is an instruction too. It says
+what should happen. We treated each promise like any other rule: what in the system makes it true?
+
+| The promise | What makes it true |
+|---|---|
+| **"You can have a copy of your data."** | One command finds a person across the database and writes one file, with the raw data and an explanation of how it is used. |
+| **"You can have it deleted."** | The operator first sees what will go and confirms by typing the name of the right client. The database part is deleted together or not at all. |
+| **"We can show that we did it."** | Every export and deletion leaves a record. It holds a fingerprint of the email address, not the address. |
+| **"We do not keep data longer than needed."** | A job runs every day and removes what has expired. |
+| **"This is the policy we approved."** | A scheduled check compares the legal pages on the live site with the approved text. |
+
+- **A document may promise only what the system does.** One agent drafted the legal texts, the coordinator checked them
+  against the product, and questions of law went to an outside lawyer.
+- **Known gaps are written down** in the risk assessment. A copy of a calendar event, for example, was still a manual step.
+- **More than 800 tests** cover export, deletion and retention. Deleting a person is the one operation nobody can undo.
+
+Whether a company is compliant is for a lawyer to say. Whether its promises are kept is for the system to show.
+
 ## What I would take to any team
 
 1. A rule that people or agents must remember will be broken on a busy day. Put it where the work happens.
