@@ -12,19 +12,24 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 
 LEDGER = "crew-guards.json"
+SAVED = "refs/crew-guards/"
+AUTHOR = {"GIT_AUTHOR_NAME": "crew-guards", "GIT_AUTHOR_EMAIL": "crew-guards@localhost",
+          "GIT_COMMITTER_NAME": "crew-guards", "GIT_COMMITTER_EMAIL": "crew-guards@localhost"}
 JUST_CLAIMED_S = 10  # an edit that has been allowed but may not have reached the disk yet
 
 
-def git(cwd: str, *args: str) -> str | None:
+def git(cwd: str, *args: str, env: dict[str, str] | None = None) -> str | None:
     """The output of a git command, or None when git refuses."""
     done = subprocess.run(["git", "--no-optional-locks", *args], cwd=cwd, capture_output=True, text=True,
-                          errors="surrogateescape", timeout=8)
+                          errors="surrogateescape", timeout=8, env={**os.environ, **(env or {})})
     return done.stdout if done.returncode == 0 else None
 
 
@@ -66,6 +71,30 @@ class Repo:
                   "--untracked-files=" + ("all" if untracked else "no"), "--", *pathspecs) or ""
         return [entry[3:] for entry in out.split("\0") if entry]
 
+    def save(self) -> str:
+        """Keep a copy of all uncommitted work, staged and not, new files included; its short name.
+
+        The copy is an ordinary commit under `refs/crew-guards/`. The files, the index and the
+        branches are not touched. What `.gitignore` names is not copied.
+        """
+        with tempfile.TemporaryDirectory() as place:
+            index = os.path.join(place, "index")
+            if os.path.exists(os.path.join(self.git_dir, "index")):
+                shutil.copy2(os.path.join(self.git_dir, "index"), index)
+            own = {"GIT_INDEX_FILE": index, **AUTHOR}
+            head = (git(self.top, "rev-parse", "--verify", "--quiet", "HEAD") or "").strip()
+            parents = ["-p", head] if head else []
+            staged = self._commit(own, parents, "crew-guards: what was staged")
+            _must(git(self.top, "add", "--all", ".", env=own))
+            saved = self._commit(own, [*parents, "-p", staged], "crew-guards: work saved before it was erased")
+        name = f"{time.strftime('%Y%m%d-%H%M%S')}-{saved[:8]}"
+        _must(git(self.top, "update-ref", SAVED + name, saved))
+        return name
+
+    def _commit(self, env: dict[str, str], parents: list[str], message: str) -> str:
+        tree = _must(git(self.top, "write-tree", env=env)).strip()
+        return _must(git(self.top, "commit-tree", tree, *parents, "-m", message, env=env)).strip()
+
     def branch(self) -> str:
         return (git(self.top, "branch", "--show-current") or "").strip()
 
@@ -78,6 +107,12 @@ class Repo:
                 branch = re.search(r"^branch refs/heads/(.+)$", block, re.M)
                 found.append((path[1], branch[1] if branch else ""))
         return found
+
+
+def _must(out: str | None) -> str:
+    if out is None:
+        raise OSError("git could not save a copy")
+    return out
 
 
 class Ledger:

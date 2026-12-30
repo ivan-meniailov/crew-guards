@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 ERASES_APP = [
@@ -122,3 +124,52 @@ def test_a_worktree_with_work_in_it_is_not_removed(repo, tmp_path):
 def test_the_user_can_switch_a_guard_off(repo):
     repo.write("app.py", "one\ntwo\n")
     assert repo.bash("git reset --hard", CREW_GUARDS_OFF="restore, stash") is None
+
+
+# ── the agent insists: a copy first ──
+
+
+def saved(repo) -> list[str]:
+    return repo.git("for-each-ref", "--format=%(refname)", "refs/crew-guards/").split()
+
+
+def test_a_marked_command_goes_on_and_everything_is_saved_first(repo):
+    repo.write("app.py", "one\nstaged\n")
+    repo.git("add", "app.py")
+    repo.write("app.py", "one\nstaged\nnot staged\n")
+    repo.write("new file.md", "never committed\n")
+    before = repo.git("status", "--porcelain")
+    command = "git reset --hard && git clean -fd  # crew-guards: ok"
+    done = repo.hook({"tool_name": "Bash", "tool_input": {"command": command}})
+    assert done.returncode == 0
+    [copy] = saved(repo)
+    assert copy in done.stdout and copy in json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert repo.git("status", "--porcelain") == before  # saving changes nothing
+    repo.git("reset", "--hard", "-q")
+    repo.git("clean", "-fdq")
+    assert repo.git("show", copy + ":app.py") == "one\nstaged\nnot staged\n"
+    assert repo.git("show", copy + "^2:app.py") == "one\nstaged\n"
+    repo.git("checkout", copy, "--", "new file.md")
+    assert (repo.path / "new file.md").read_text() == "never committed\n"
+
+
+def test_nothing_is_saved_when_nothing_is_lost(repo):
+    assert repo.bash("git reset --hard  # crew-guards: ok") is None
+    repo.write("app.py", "changed\n")
+    assert repo.bash("git add -A  # crew-guards: ok") is None
+    assert saved(repo) == []
+
+
+def test_a_removed_worktree_is_saved_too(repo, tmp_path):
+    repo.git("worktree", "add", "-q", str(tmp_path / "other"), "-b", "other")
+    (tmp_path / "other" / "app.py").write_text("changed\n")
+    assert repo.bash("git worktree remove --force ../other  # crew-guards: ok") is None
+    repo.git("worktree", "remove", "--force", str(tmp_path / "other"))
+    assert repo.git("show", saved(repo)[0] + ":app.py") == "changed\n"
+
+
+def test_no_copy_no_command(repo):
+    repo.write("app.py", "changed\n")
+    (repo.path / ".git" / "refs" / "crew-guards").write_text("in the way")
+    done = repo.hook({"tool_name": "Bash", "tool_input": {"command": "git reset --hard  # crew-guards: ok"}})
+    assert done.returncode == 2 and "could not be saved" in done.stderr

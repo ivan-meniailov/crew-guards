@@ -12,15 +12,20 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from crew_guards import guards, testdb  # noqa: E402
-from crew_guards.repo import Ledger, Repo, Writer  # noqa: E402
+from crew_guards.repo import SAVED, Ledger, Repo, Writer  # noqa: E402
 from crew_guards.shell import commands, is_marked  # noqa: E402
 
 GUARDS = ("restore", "sweep", "stash", "one-writer", "test-database")
+
+
+class NotKept(Exception):
+    """A copy was needed and could not be made."""
 
 
 def refusal(event: dict) -> str | None:
@@ -54,6 +59,8 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
         with Ledger.open(session_repo.git_dir) as ledger:
             ledger.touch(me)
     if is_marked(text):
+        if "restore" in on:
+            _keep(text, cwd)
         return None
     for command in commands(text, cwd):
         call = guards.git_call(command)
@@ -77,6 +84,24 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
     return None
 
 
+def _keep(text: str, cwd: str) -> None:
+    """The agent insists on a command that erases work: save a copy, say where, let it go on."""
+    kept: dict[str, str] = {}
+    for command in commands(text, cwd):
+        found = guards.erased(command)
+        repo = Repo.at(found[0]) if found else None
+        if repo and repo.top not in kept:
+            try:
+                kept[repo.top] = repo.save()
+            except (OSError, subprocess.SubprocessError) as error:
+                raise NotKept(error) from error
+    if kept:
+        said = "\n".join(f"crew-guards: the work in {top} was saved before this command. To get a file back: "
+                         f"git checkout {SAVED}{name} -- <file>" for top, name in kept.items())
+        print(json.dumps({"systemMessage": said, "hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "additionalContext": said}}))
+
+
 def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ["release"]:
@@ -87,6 +112,9 @@ def main(argv: list[str]) -> int:
                         ledger.files.pop(repo.name(path), None)
             return 0
         why = refusal(json.load(sys.stdin))
+    except NotKept as error:  # the one thing worse than a stop: a promised copy that is not there
+        print(f"crew-guards: refused, the work could not be saved first ({error})", file=sys.stderr)
+        return 2
     except Exception as error:  # a broken guard must not stop the work
         print(f"crew-guards: not judged ({type(error).__name__}: {error})", file=sys.stderr)
         return 1

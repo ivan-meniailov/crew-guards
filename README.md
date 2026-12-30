@@ -42,8 +42,18 @@ It needs git and Python 3.9 or later, on macOS or Linux. There are no other depe
 
 ## Use
 
-There is nothing to set up. When you do want an agent to throw work away, say so, and it repeats the command with the
-comment `# crew-guards: ok`.
+There is nothing to set up, and nobody has to sit and approve things. The guards decide by rules.
+
+When an agent does mean to erase work, it repeats the command with the comment `# crew-guards: ok`. The plugin then
+**saves a copy first and lets the command go on.** The copy holds everything that was not committed, new files included.
+It is an ordinary commit under `refs/crew-guards/`, and your files and branches are not touched:
+
+```text
+git for-each-ref refs/crew-guards/              # the copies
+git checkout refs/crew-guards/<name> -- app.py  # bring a file back
+```
+
+If the copy cannot be made, the command is refused. Files named in `.gitignore` are not copied.
 
 | Setting | Meaning |
 |---|---|
@@ -57,7 +67,8 @@ comment `# crew-guards: ok`.
   reason goes back to the agent.
 - **A reader of shell commands, not a regex.** `echo "git add -A"` is not a commit, and `git add -A;git push` is one.
 - **A ledger of who edits what** in the git directory of each checkout. It is never committed.
-- **It fails open.** If a guard breaks, the command goes ahead and you see why it was not judged.
+- **It fails open.** If a guard breaks, the command goes ahead and you see why it was not judged. There is one exception:
+  a command that needs a copy first does not run without it.
 
 ## Scope
 

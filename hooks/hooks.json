@@ -4,7 +4,7 @@
       {
         "matcher": "Bash|Edit|MultiEdit|Write|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/crew_guards/main.py"], "timeout": 10 }
+          { "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/crew_guards/main.py"], "timeout": 60 }
         ]
       }
     ],

@@ -12,7 +12,8 @@ import re
 from crew_guards.repo import JUST_CLAIMED_S, Ledger, Repo, Writer, git
 from crew_guards.shell import Command, is_dynamic
 
-PASS = "If this is what the user asked for, repeat the command with the comment `# crew-guards: ok`."
+PASS = "If this is what you mean to do, repeat the command with the comment `# crew-guards: ok`."
+KEPT = "A copy of the work is saved first."
 
 
 def git_call(command: Command) -> tuple[str, str, list[str]] | None:
@@ -73,7 +74,8 @@ def _listed(files: list[str], shown: int = 8) -> str:
 # ── 1. restore: a command that throws away uncommitted work ─────────────────────────────────
 
 
-def restore(command: Command) -> str | None:
+def erased(command: Command) -> tuple[str, list[str]] | None:
+    """(a directory of the checkout, the work in it that this command would erase), or None."""
     call = git_call(command)
     if call is None:
         return None
@@ -86,8 +88,18 @@ def restore(command: Command) -> str | None:
         lost = _lost(cwd, sub, args)
     if not lost:
         return None
+    removed = sub == "worktree"
+    return os.path.join(cwd, _split(args)[1][1]) if removed else cwd, lost
+
+
+def restore(command: Command) -> str | None:
+    found = erased(command)
+    call = git_call(command)
+    if found is None or call is None:
+        return None
+    sub, lost = call[1], found[1]
     return (f"`git {sub}` here would erase uncommitted changes that git cannot bring back:\n{_listed(lost)}\n"
-            f"To undo one edit, edit it back. To set the work aside, commit it on a branch first.\n{PASS}")
+            f"To undo one edit, edit it back. To set the work aside, commit it on a branch first.\n{PASS} {KEPT}")
 
 
 def _lost(cwd: str, sub: str, args: list[str]) -> list[str]:
