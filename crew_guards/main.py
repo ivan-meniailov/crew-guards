@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -40,6 +41,8 @@ def refusal(event: dict) -> str | None:
         if repo:
             with Ledger.open(repo.git_dir) as ledger:
                 ledger.release(me.id) if kind == "SubagentStop" else ledger.release_session(me.session)
+            if kind == "SessionEnd":
+                repo.drop_old_copies()
         return None
 
     if event.get("tool_name") != "Bash":
@@ -95,6 +98,8 @@ def _keep(text: str, cwd: str) -> None:
                 kept[repo.top] = repo.save()
             except (OSError, subprocess.SubprocessError) as error:
                 raise NotKept(error) from error
+            with contextlib.suppress(Exception):  # tidying up must not stop the command
+                repo.drop_old_copies()
     if kept:
         said = "\n".join(f"crew-guards: the work in {top} was saved before this command. To get a file back: "
                          f"git checkout {SAVED}{name} -- <file>" for top, name in kept.items())

@@ -91,6 +91,14 @@ class Repo:
         _must(git(self.top, "update-ref", SAVED + name, saved))
         return name
 
+    def drop_old_copies(self) -> None:
+        """Remove the copies older than `CREW_GUARDS_KEEP_DAYS` (14 by default; 0 keeps them all)."""
+        days = float(os.environ.get("CREW_GUARDS_KEEP_DAYS") or 14)
+        listed = git(self.top, "for-each-ref", "--format=%(committerdate:unix) %(refname)", SAVED) if days > 0 else None
+        for made, ref in (line.split(" ", 1) for line in (listed or "").splitlines()):
+            if time.time() - int(made) > days * 86400:
+                git(self.top, "update-ref", "-d", ref)
+
     def _commit(self, env: dict[str, str], parents: list[str], message: str) -> str:
         tree = _must(git(self.top, "write-tree", env=env)).strip()
         return _must(git(self.top, "commit-tree", tree, *parents, "-m", message, env=env)).strip()

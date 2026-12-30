@@ -53,12 +53,14 @@ git for-each-ref refs/crew-guards/              # the copies
 git checkout refs/crew-guards/<name> -- app.py  # bring a file back
 ```
 
+Copies older than 14 days are removed by themselves, when a new one is made and when a session ends.
 If the copy cannot be made, the command is refused. Files named in `.gitignore` are not copied.
 
 | Setting | Meaning |
 |---|---|
 | `CREW_GUARDS_OFF=stash,sweep` | Switch guards off by name. |
 | `CREW_GUARDS_IDLE_MINUTES=30` | How long a silent agent keeps its files. |
+| `CREW_GUARDS_KEEP_DAYS=14` | How long saved copies are kept. `0` keeps them all. |
 | `.crew-guards.json` | Which commands share a test database: `{"tests": [{"command": "pytest .*integration", "database_env": "TEST_DATABASE_URL"}]}`. Without it, a pytest run counts when `TEST_DATABASE_URL` or `DATABASE_URL` is set. |
 
 ## How it works

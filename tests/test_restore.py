@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import time
 
 import pytest
 
@@ -173,3 +176,36 @@ def test_no_copy_no_command(repo):
     (repo.path / ".git" / "refs" / "crew-guards").write_text("in the way")
     done = repo.hook({"tool_name": "Bash", "tool_input": {"command": "git reset --hard  # crew-guards: ok"}})
     assert done.returncode == 2 and "could not be saved" in done.stderr
+
+
+def old_copy(repo, name: str, days: float) -> str:
+    made = f"{int(time.time() - days * 86400)} +0000"
+    env = {**os.environ, "GIT_COMMITTER_DATE": made, "GIT_AUTHOR_DATE": made}
+    commit = subprocess.run(["git", "commit-tree", "HEAD^{tree}", "-m", name], cwd=repo.path, env=env,
+                            check=True, capture_output=True, text=True).stdout.strip()
+    repo.git("update-ref", "refs/crew-guards/" + name, commit)
+    return "refs/crew-guards/" + name
+
+
+def test_old_copies_are_removed_when_a_new_one_is_made(repo):
+    old_copy(repo, "old", 15)
+    fresh = old_copy(repo, "fresh", 13)
+    repo.write("app.py", "changed\n")
+    assert repo.bash("git reset --hard  # crew-guards: ok") is None
+    left = saved(repo)
+    assert fresh in left and len(left) == 2
+
+
+def test_old_copies_are_removed_when_the_session_ends_and_nothing_else_is(repo):
+    old_copy(repo, "old", 15)
+    repo.git("branch", "old-branch", "refs/crew-guards/old")
+    assert repo.hook({"hook_event_name": "SessionEnd"}).returncode == 0
+    assert saved(repo) == []
+    assert "old-branch" in repo.git("branch")
+
+
+@pytest.mark.parametrize("days, left", [("0", 1), ("20", 1), ("1", 0)])
+def test_the_user_chooses_how_long_copies_are_kept(repo, days, left):
+    old_copy(repo, "old", 15)
+    repo.hook({"hook_event_name": "SessionEnd"}, CREW_GUARDS_KEEP_DAYS=days)
+    assert len(saved(repo)) == left
