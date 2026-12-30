@@ -34,7 +34,8 @@ There is nothing to set up. It needs git and Python 3.9 or later, on macOS or Li
 
 - It catches honest mistakes. It is not protection against hostile code, and it does not see every way to delete a file.
 - Nobody has to approve anything. If an agent does mean to throw work away, it repeats the command with a special comment.
-  The plugin saves a copy of the work first, then lets the command run. Copies are removed after 14 days.
+  The plugin saves a copy of the work first, then lets the command run, so the work can be brought back. Copies stay on
+  this computer and are removed after 14 days.
 - Where you can, give each agent its own copy of the project (a git worktree). The plugin covers what copies still share.
 
 Every guard, the settings and the limits are in [Technical details](docs/details.md).

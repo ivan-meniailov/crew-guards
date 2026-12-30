@@ -7,17 +7,18 @@ counts as done, and which rules are enforced by code. The aim was work I could p
 faster.
 
 It grew inside Ligra, an experimental conversational AI agent for sales, onboarding and support. Ligra ran in production
-with test conversations. But a model did not take the same document apart into the same facts twice: one price list, read
-ten times, gave between 22 and 35 facts. No product I reviewed solved this, and an agent that quotes prices to buyers cannot
-stand on such a base, so work on the product stopped in December 2026. The way of working is what stayed, and tools like
-crew-guards come from it.
+with test conversations. But a model did not take the same document apart into the same facts twice: one price list,
+read ten times, gave between 22 and 35 facts. No product I reviewed solved this, and an agent that quotes prices to
+buyers cannot stand on such a base, so work on the product stopped in December 2026. The way of working is what stayed,
+and tools like crew-guards come from it.
 
 Open Claude Code and you have a capable agent with tools, permissions and a loop. It is easy to think the job is done.
 It does not know what "finished" means in your company, who may change what, or which mistake was made here last week.
 **That knowledge is the project's own harness, and you have to build it.**
 
 The usual first attempt is a longer instruction file. It helps, until the agent is busy with something else. "Do not
-restore a file that has uncommitted changes" was written down and broken four times. The rule was in the instructions each time, and the agent was busy with a test.
+restore a file that has uncommitted changes" was written down and broken four times. The rule was in the instructions
+each time, and the agent was busy with a test.
 
 Then the rule became a guard, on 16 August. The project records show no work lost through a git command after that day. In
 the last three days of work the guard refused 55 commands. It does not see everything: on 21 August a script of our own
@@ -48,8 +49,9 @@ that nobody used any more.
 | Watchers, on the clock | Notice silence | an agent that has been waiting for hours |
 | Gates | Decide what "done" means | unsigned code is refused at the commit |
 
-The team grew from 3 defined roles in February to 32 in December, with 79 hook entries on ten kinds of event. A role is a job description, not an agent that is always running: in a typical hour about eight of
-them were active. A hook entry is one registered check, not a separate guard.
+The team grew from 3 defined roles in February to 32 in December, with 79 hook entries on ten kinds of event. A role is
+a job description, not an agent that is always running: in a typical hour about eight of them were active. A hook entry
+is one registered check, not a separate guard.
 
 ## One task, from request to done
 
@@ -67,15 +69,15 @@ Agents are quick to say "done". So "done" was never the word of the agent that d
 | **6. Commit** | The commit is checked against the signatures. | A local git hook refuses code nobody signed. It stops mistakes, not a determined person. |
 | **7. Close** | The task closes on proof: the signature and the commit. | A part of a task is recorded as a part. |
 
-Between 17 September and 24 December, lead reviewers recorded about 4,500 verdicts. **49% came back with findings,** on work its author
-had called finished. One task could be reviewed several times. A verdict is one review, not one bug.
+Between 17 September and 24 December, lead reviewers recorded about 4,500 verdicts. **49% came back with findings,** on
+work its author had called finished. One task could be reviewed several times. A verdict is one review, not one bug.
 
 ## "The agents ignore my messages"
 
 That is how it looked. An agent finished, and three hours later its notice had still not reached the coordinator.
 
-Nobody was ignoring anything. I had two working sessions measured. Notices reached the coordinator only in the pauses between its
-own turns, 446 times out of 446. While it was busy, it heard nobody.
+Nobody was ignoring anything. We measured two working sessions. Notices reached the coordinator only in the pauses
+between its own turns, 446 times out of 446. While it was busy, it heard nobody.
 
 - **A written outbox for every role.** Each entry has a number, an addressee and a kind: question, blocker, ready.
 - **A new entry wakes its addressee.** Nobody has to remember to look.
@@ -101,10 +103,10 @@ a lawyer. It has two channels, kept apart on purpose.
 It can follow my correspondence and cannot write as me. "Do not send from my account" is not a request here, it is access
 that was never granted. Two more rules: only the coordinator writes to people, and client data does not go into a letter.
 
-**What it looks like in practice.** The agent sent the draft of this page to a collaborator who reviews the project documentation. The reply had seven questions
-about the numbers and the design. The agent checked the project's records and answered six of them, correcting three of
-our own claims on the way. The seventh was how to describe the project in public. That was my decision, so it brought the
-question to me.
+**What it looks like in practice.** The agent sent the draft of this page to a collaborator who reviews the project
+documentation. The reply had seven questions about the numbers and the design. The agent checked the project's records
+and answered six of them, correcting three of our own claims on the way. The seventh was how to describe the project in
+public. That was my decision, so it brought the question to me.
 
 That is the division I want: the agent carries the conversation, and the decisions that are mine come to me.
 
@@ -122,7 +124,7 @@ checked before it runs, repeated and reviewed. A click cannot.
 - **The agent has its own account.** My sign-in expired and needed a browser, so work stopped when I was away. A sign-in
   that never expires for the owner was too great a risk. The agent got a separate account, and its rights were added one
   at a time.
-- **The setup is kept as files.** Service settings and almost a hundred alert rules are in the repository, so a change is
+- **The setup is kept as files.** Service settings and almost a hundred alert rules are kept in the project repository, so a change is
   reviewed like code.
 - **Money needs my word.** A command that can raise the bill, such as a bigger machine or a higher quota, is refused until
   I agree in writing. One letter opens one change.
@@ -166,8 +168,9 @@ are kept.
 ## From AI experiments to business operations
 
 Little of this is about code. One owner for each task, a result that can be checked, access that fits the job, a second
-pair of eyes, a signal when work stops: a sales team or a support desk needs the same. I had worked on these questions with
-people, in a regional organisation of about 400 in financial services, before I worked on them with agents.
+pair of eyes, a signal when work stops: a sales team or a support desk needs the same. My background is management and
+sales. I worked on these questions with people first, running a regional
+operation of around 400 people in financial services, and only then with agents.
 
 What stayed with me is the experience: how to lead a team of AI agents, how to test what AI promises, and how to tell when a
 technology is not ready. Choosing a model is the smaller part of bringing AI into a company. The larger part is deciding who

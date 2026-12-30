@@ -46,7 +46,8 @@ git checkout refs/crew-guards/<name> -- app.py  # bring a file back
 ```
 
 Copies older than 14 days are removed by themselves, when a new one is made and when a session ends. Files named in
-`.gitignore` are not copied. If the copy cannot be made, the command is refused.
+`.gitignore` are not copied. If the copy cannot be made, the command is refused. Keep files with passwords in
+`.gitignore`: otherwise a copy of them stays in your local git until it is removed.
 
 | Setting | Meaning |
 |---|---|
@@ -71,7 +72,8 @@ the test database, and the times when agents do work in one checkout.
 
 These guards catch honest mistakes. They are not a security boundary: they judge git commands and the edits Claude Code
 makes with its own tools. A script, an `rm` or a git alias passes unseen. The comment that lets a command through is an
-exit, not a lock: an agent can add it by itself, and only erased work is copied first. Use permissions and a sandbox against hostile code.
+exit, not a lock: an agent can add it by itself, and only erased work is copied first. Use permissions and a sandbox
+against hostile code.
 
 To see whether a test run is live, the plugin reads the list of your running processes and their environment. It sends
 nothing from your machine.
