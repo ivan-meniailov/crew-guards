@@ -61,6 +61,9 @@ comment `# crew-guards: ok`.
 
 ## Scope
 
+Give each agent its own git worktree when you can. These guards cover what worktrees still share, such as the stash and the
+test database, and the times when agents do work in one checkout.
+
 These guards catch honest mistakes. They are not a security boundary: an agent can still write a file from a script,
 and the guards do not see that edit. Use permissions and a sandbox against hostile code.
 
@@ -76,7 +79,7 @@ to lose, allowed when there is not.
 
 ## Where it comes from
 
-I ran a product team of AI agents for a year, with 32 defined roles in one codebase. I set the goals, made the decisions
+In 2026 I ran a product team of AI agents that grew to 32 defined roles in one codebase. I set the goals, made the decisions
 and answered for the result. The agents wrote the code. These five guards are the part that helps any
 such team. This repository was made the same way.
 

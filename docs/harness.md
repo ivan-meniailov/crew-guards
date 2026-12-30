@@ -32,7 +32,7 @@ Every recurring mistake went through the same steps:
 | Watchers, on the clock | Notice silence | an agent that has been waiting for hours |
 | Gates | Decide what "done" means | unsigned code cannot be committed |
 
-By the end there were 32 defined roles and 79 hook entries on ten kinds of event.
+The team grew from 3 defined roles in February to 32 in December, with 79 hook entries on ten kinds of event.
 
 ## One task, from request to done
 
@@ -45,11 +45,11 @@ Agents are quick to say "done". So "done" was never the word of the agent that d
 | **3. Work** | One role does it, tests first, inside its own part of the code. | Writing outside that part is refused. |
 | **4. Review** | Four reviewers look independently: is it correct, is it simple, does it follow our rules, are its claims true. | They read the code and do not edit it. |
 | **5. Signature** | A lead reviewer signs the exact contents of each file. | Change one byte and the signature no longer matches. |
-| **6. Commit** | The commit is checked against the signatures. | Code nobody signed is refused by git itself. |
+| **6. Commit** | The commit is checked against the signatures. | A local git hook refuses code nobody signed. It stops mistakes, not a determined person. |
 | **7. Close** | The task closes on proof: the signature and the commit. | A part of a task is recorded as a part. |
 
 Lead reviewers recorded about 4,500 verdicts in three months. **Almost half came back with findings,** on work its author
-had called finished.
+had called finished. One task could be reviewed several times.
 
 ## "The agents ignore my messages"
 
@@ -69,18 +69,24 @@ Before you decide that someone ignores you, check that the message arrived. It i
 
 ## Talking to the outside world
 
-The coordinator also worked with people: partners, a lawyer, contractors. It had two channels, kept apart on purpose.
+A project is also letters: partners, a lawyer, contractors. At first I carried them back and forth, copying a letter in and
+an answer out. So the coordinator got two channels of its own, kept apart on purpose.
 
-| | The founder's mailbox (Gmail) | The agent's own mailbox (an email service for agents) |
+| | My mailbox (Gmail) | The agent's own mailbox ([AgentMail](https://agentmail.to), an email service for agents) |
 |---|---|---|
 | **Read** | yes | yes |
 | **Send** | no: the access it was given is read-only | yes |
-| **Signed as** | — | an AI assistant, "on behalf of" when it was |
+| **Signed as** | — | an AI assistant writing on my behalf |
 
-So it could follow a conversation but could never write as me. Only the coordinator wrote to people; the other roles did
-not. Client data was not allowed in a letter.
+It can follow my correspondence and cannot write as me. "Do not send from my account" is not a request here, it is access
+that was never granted. Two more rules: only the coordinator writes to people, and client data does not go into a letter.
 
-It is the same principle: "do not send from my account" is not a request, it is access that was never granted.
+**What it looks like in practice.** The agent sent the draft of this page to a reviewer. The reply had seven questions
+about the numbers and the design. The agent checked the project's records and answered six of them, correcting three of
+our own claims on the way. The seventh was how to describe the project in public. That was my decision, so it brought the
+question to me.
+
+That is the division I want: the agent carries the conversation, and the decisions that are mine come to me.
 
 ## What I would take to any team
 
