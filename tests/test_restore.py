@@ -1,0 +1,93 @@
+import pytest
+
+ERASES_APP = [
+    "git checkout -- app.py",
+    "git checkout app.py",
+    "git checkout .",
+    "git checkout HEAD app.py",
+    "git checkout HEAD -- .",
+    "git checkout -f",
+    "git checkout -f main",
+    "git switch --discard-changes main",
+    "git restore app.py",
+    "git restore --source=HEAD app.py",
+    "git restore -s HEAD app.py",
+    "git restore --staged --worktree app.py",
+    "git reset --hard",
+    "git reset --hard HEAD~0",
+    "git checkout-index -f app.py",
+    "git checkout-index -af",
+    "git rm -f app.py",
+    "git show HEAD:app.py > app.py",
+    "cd src && git checkout -- ../app.py",
+    "cd src && git -C .. checkout -- app.py",
+    "for f in app.py; do git checkout -- $f; done",
+    "git diff --name-only | xargs git checkout --",
+    "pytest -q; git checkout -- app.py",
+]
+
+
+@pytest.mark.parametrize("command", ERASES_APP)
+def test_refused_while_there_is_work_to_lose(repo, command):
+    repo.write("app.py", "one\ntwo\n")
+    refusal = repo.bash(command)
+    assert refusal and "app.py (+1 -0)" in refusal
+
+
+@pytest.mark.parametrize("command", ERASES_APP)
+def test_the_same_commands_pass_on_a_clean_tree(repo, command):
+    assert repo.bash(command) is None
+
+
+@pytest.mark.parametrize("command", [
+    "git checkout -b feature",
+    "git checkout main",
+    "git checkout -",
+    "git checkout $branch",
+    "git checkout -- src/api.py",
+    "git checkout -p",
+    "git restore --staged app.py",
+    "git reset",
+    "git reset --soft HEAD~0",
+    "git rm --cached -f app.py",
+    "git clean -n",
+    "git show HEAD:app.py > /dev/null",
+    "git show HEAD:app.py",
+    "git commit -am 'keep' && git reset --hard HEAD~1",
+    "git log -- app.py",
+    "echo 'git reset --hard'",
+    "git reset --hard  # crew-guards: ok",
+])
+def test_ordinary_work_passes(repo, command):
+    repo.write("app.py", "one\ntwo\n")
+    assert repo.bash(command) is None
+
+
+def test_staged_work_is_safe_from_a_plain_checkout_but_not_from_head(repo):
+    repo.write("app.py", "one\ntwo\n")
+    repo.git("add", "app.py")
+    assert repo.bash("git checkout -- app.py") is None
+    assert repo.bash("git checkout HEAD -- app.py")
+
+
+def test_clean_counts_files_never_committed_but_not_ignored_ones(repo):
+    repo.write(".gitignore", "build/\n")
+    repo.git("add", ".gitignore")
+    repo.git("commit", "-qm", "ignore")
+    repo.write("build/out.txt", "x")
+    assert repo.bash("git clean -fdx") is None
+    repo.write("notes/idea.md", "x")
+    assert repo.bash("git clean -f") is None  # without -d the directory stays
+    assert "notes/" in repo.bash("git clean -fdx")
+
+
+def test_a_worktree_with_work_in_it_is_not_removed(repo, tmp_path):
+    repo.git("worktree", "add", "-q", str(tmp_path / "other"), "-b", "other")
+    assert repo.bash("git worktree remove --force ../other") is None
+    (tmp_path / "other" / "app.py").write_text("changed\n")
+    assert "app.py" in repo.bash("git worktree remove --force ../other")
+
+
+def test_the_user_can_switch_a_guard_off(repo):
+    repo.write("app.py", "one\ntwo\n")
+    assert repo.bash("git reset --hard", CREW_GUARDS_OFF="restore, stash") is None

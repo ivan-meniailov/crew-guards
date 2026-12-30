@@ -1,0 +1,10 @@
+{
+  "name": "crew-guards",
+  "version": "0.1.0",
+  "description": "Keeps several AI agents in one repository from destroying each other's work.",
+  "author": { "name": "Ivan Meniailov", "url": "https://github.com/ivan-meniailov" },
+  "homepage": "https://github.com/ivan-meniailov/crew-guards",
+  "repository": "https://github.com/ivan-meniailov/crew-guards",
+  "license": "MIT",
+  "keywords": ["hooks", "git", "multi-agent", "safety"]
+}

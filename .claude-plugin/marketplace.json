@@ -1,0 +1,12 @@
+{
+  "name": "crew-guards",
+  "description": "Guards for repositories where several AI agents work at once.",
+  "owner": { "name": "Ivan Meniailov" },
+  "plugins": [
+    {
+      "name": "crew-guards",
+      "source": "./",
+      "description": "Keeps several AI agents in one repository from destroying each other's work."
+    }
+  ]
+}
