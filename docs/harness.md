@@ -69,8 +69,9 @@ Before you decide that someone ignores you, check that the message arrived. It i
 
 ## Talking to the outside world
 
-A project is also letters: partners, a lawyer, contractors. At first I carried them back and forth, copying a letter in and
-an answer out. So the coordinator got two channels of its own, kept apart on purpose.
+Work should not stop because I am away from the computer. So the coordinator learned to use email. Most of its letters were
+to me: a question that only I can decide, or a short report. It also wrote to a colleague who passed our legal questions to
+a lawyer. It has two channels, kept apart on purpose.
 
 | | My mailbox (Gmail) | The agent's own mailbox ([AgentMail](https://agentmail.to), an email service for agents) |
 |---|---|---|
@@ -126,7 +127,7 @@ procedure, or a recorded decision to wait, with the reason and the event that en
 | **"This is the policy we approved."** | A scheduled check compares the legal pages on the live site with the approved text. |
 
 - **A document may promise only what the system does.** One agent drafted the legal texts, the coordinator checked them
-  against the product, and questions of law went to an outside lawyer.
+  against the product, and questions of law went through a colleague to an outside lawyer.
 - **Known gaps are written down** in the risk assessment. A copy of a calendar event, for example, was still a manual step.
 - **Deletion was tried on the live system,** not only in tests. More than 800 tests cover export, deletion and retention, because
   deleting a person is the one operation nobody can undo.
