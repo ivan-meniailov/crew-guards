@@ -81,7 +81,7 @@ def restore(command: Command) -> str | None:
     if command.writes and sub in ("show", "cat-file"):  # `git show HEAD:app.py > app.py`
         paths = [os.path.join(command.cwd or cwd, w) for w in command.writes if not is_dynamic(w)]
         lost = [line for path in paths if os.path.isfile(path)
-                for line in _changes(os.path.dirname(path), "HEAD", [path])]
+                for line in _changes(os.path.dirname(path), "HEAD", [path], index=False)]
     else:
         lost = _lost(cwd, sub, args)
     if not lost:
@@ -101,15 +101,16 @@ def _lost(cwd: str, sub: str, args: list[str]) -> list[str]:
     if sub == "reset":
         return _changes(cwd, "HEAD", [":/"]) if "--hard" in options else []
     if sub == "restore":
-        if _has(options, "S", "--staged") and not _has(options, "W", "--worktree"):
+        staged = _has(options, "S", "--staged")
+        if staged and not _has(options, "W", "--worktree"):
             return []
-        from_commit = any(o.startswith(("-s", "--source")) for o in options)
+        from_commit = staged or any(o.startswith(("-s", "--source")) for o in options)
         if any(o in ("-s", "--source") for o in options):
             words = words[1:]  # the value of the option
         paths = words + (after or [])
         if any(o.startswith("--pathspec-from-file") for o in options):
             paths = [":/"]
-        return _changes(cwd, "HEAD" if from_commit else None, _paths(paths)) if paths else []
+        return _changes(cwd, "HEAD" if from_commit else None, _paths(paths), index=staged) if paths else []
     if sub == "checkout-index":
         paths = [":/"] if _has(options, "a", "--all") else words + (after or [])
         return _changes(cwd, None, _paths(paths)) if _has(options, "f", "--force") and paths else []
@@ -146,14 +147,21 @@ def _lost_by_checkout(cwd: str, options: list[str], words: list[str], after: lis
     return _changes(cwd, "HEAD", [":/"]) if _has(options, "f", "--force") else []
 
 
-def _changes(cwd: str, against: str | None, paths: list[str]) -> list[str]:
-    """Files under `paths` whose content differs from HEAD, or from the index when `against` is None."""
+def _changes(cwd: str, against: str | None, paths: list[str], index: bool = True) -> list[str]:
+    """Files under `paths` that differ from HEAD, or from the index when `against` is None.
+
+    Against HEAD the index is looked at too: work may be staged while the file itself looks untouched.
+    `index=False` is for a command that writes the file and leaves the index alone.
+    """
     if not paths:
         return []
-    base = [against] if against else []
-    out = git(cwd, "diff", "--numstat", "--no-renames", "--no-ext-diff", *base, "--", *paths)
-    rows = [line.split("\t", 2) for line in (out or "").splitlines()]
-    return [f"{name} (+{added} -{removed})" for added, removed, name in rows]
+    found: dict[str, str] = {}
+    for base in ([against], ["--cached", against]) if against and index else ([against] if against else [],):
+        out = git(cwd, "diff", "--numstat", "--no-renames", "--no-ext-diff", *base, "--", *paths)
+        for line in (out or "").splitlines():
+            added, removed, name = line.split("\t", 2)
+            found.setdefault(name, f"{name} (+{added} -{removed})")
+    return list(found.values())
 
 
 # ── 2. sweep: a commit that takes along what another agent is writing ───────────────────────

@@ -53,13 +53,44 @@ def test_the_same_commands_pass_on_a_clean_tree(repo, command):
     "git clean -n",
     "git show HEAD:app.py > /dev/null",
     "git show HEAD:app.py",
-    "git commit -am 'keep' && git reset --hard HEAD~1",
     "git log -- app.py",
     "echo 'git reset --hard'",
     "git reset --hard  # crew-guards: ok",
 ])
 def test_ordinary_work_passes(repo, command):
     repo.write("app.py", "one\ntwo\n")
+    assert repo.bash(command) is None
+
+
+@pytest.mark.parametrize("command", [
+    "git commit -m x; git reset --hard",  # the commit may fail: nothing is staged
+    "git commit -a --dry-run; git reset --hard",
+    "git commit -m x src/api.py && git reset --hard",
+    "git stash push src/api.py && git reset --hard",
+    "git commit -am x && git reset --hard HEAD~1",
+])
+def test_a_commit_in_the_same_line_is_no_proof_that_the_work_is_kept(repo, command):
+    repo.write("app.py", "one\ntwo\n")
+    repo.write("src/api.py", "one\ntwo\n")
+    assert "app.py" in repo.bash(command)
+
+
+@pytest.mark.parametrize("command", [
+    "git reset --hard", "git checkout -f", "git checkout HEAD -- app.py", "git restore --staged --worktree app.py",
+    "git restore -s HEAD -SW app.py", "git rm -f app.py",
+])
+def test_work_that_is_only_staged_is_seen(repo, command):
+    repo.write("app.py", "one\ntwo\n")
+    repo.git("add", "app.py")
+    repo.write("app.py", "one\n")  # the file itself is back to the last commit
+    assert "app.py" in repo.bash(command)
+
+
+@pytest.mark.parametrize("command", ["git restore -s HEAD app.py", "git show HEAD:app.py > app.py"])
+def test_staged_work_stays_when_only_the_file_is_written(repo, command):
+    repo.write("app.py", "one\ntwo\n")
+    repo.git("add", "app.py")
+    repo.write("app.py", "one\n")
     assert repo.bash(command) is None
 
 

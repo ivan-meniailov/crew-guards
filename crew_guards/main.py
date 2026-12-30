@@ -55,7 +55,6 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
             ledger.touch(me)
     if is_marked(text):
         return None
-    saved = False  # an earlier `git commit` in the same line has already kept the work
     for command in commands(text, cwd):
         call = guards.git_call(command)
         repo = Repo.at(call[0] if call else command.cwd)
@@ -63,14 +62,13 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
             continue
         why = None
         if call:
-            if "restore" in on and not saved:
+            if "restore" in on:
                 why = guards.restore(command)
             if why is None and "stash" in on:
                 why = guards.stash(command, repo)
             if why is None and "sweep" in on:
                 with Ledger.open(repo.git_dir) as ledger:
                     why = guards.sweep(command, repo, ledger, me)
-            saved = saved or call[1] == "commit" or (call[1] == "stash" and guards.stash_push(call[2]) is not None)
         elif "test-database" in on:
             with Ledger.open(repo.common_dir) as ledger:
                 why = testdb.test_database(command, repo, ledger, me)

@@ -110,7 +110,8 @@ checked before it runs, repeated and reviewed. A click cannot.
 
 ## Personal data: from a law to a mechanism
 
-The product was built to talk to people in Europe, the UK and the US, so several privacy laws applied at once. A privacy
+The product was built to talk to people in Europe, the UK and the US, so several privacy laws would apply from
+the first real visitor. It had no real users yet, and we built the protection before they came. A privacy
 policy is an instruction too: it says what should happen. We wanted the system to make it happen.
 
 We put the requirements on one map: GDPR and its UK version, the transparency rules of the EU AI Act, the cookie rules, US
@@ -129,7 +130,7 @@ procedure, or a recorded decision to wait, with the reason and the event that en
 - **A document may promise only what the system does.** One agent drafted the legal texts, the coordinator checked them
   against the product, and questions of law went through a colleague to an outside lawyer.
 - **Known gaps are written down** in the risk assessment. A copy of a calendar event, for example, was still a manual step.
-- **Deletion was tried on the live system,** not only in tests. More than 800 tests cover export, deletion and retention, because
+- **Deletion was tried on the live system with test data,** not only in tests. More than 800 tests cover export, deletion and retention, because
   deleting a person is the one operation nobody can undo.
 
 This is engineering, not a legal opinion. A lawyer says whether a company complies. The system shows whether its promises
