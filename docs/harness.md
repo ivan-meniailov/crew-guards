@@ -88,6 +88,25 @@ question to me.
 
 That is the division I want: the agent carries the conversation, and the decisions that are mine come to me.
 
+## Running the cloud from the command line
+
+The agents did not only write the code. They also ran it: the product on Google Cloud and the website on Cloudflare. They
+worked through the command-line tools, `gcloud` and `wrangler`, and not by clicking in a web console. A command can be
+checked before it runs, repeated and reviewed. A click cannot.
+
+| Where | What the agents did there | What kept it safe |
+|---|---|---|
+| **Google Cloud** (`gcloud`) | Built and released the product, ran scheduled jobs, read logs, managed secrets, set up alerts. | A release follows one written procedure: tests on a clean copy, release, then a health check that names the running version. |
+| **Cloudflare** (`wrangler`) | Published the website. | One script checks the pages and then publishes them. Nobody calls `wrangler` by hand. |
+
+- **The agent has its own account.** My sign-in expired and needed a browser, so work stopped when I was away. A sign-in
+  that never expires for the owner was too great a risk. The agent got a separate account, and its rights were added one
+  at a time.
+- **The setup is kept as files.** Service settings and almost a hundred alert rules are in the repository, so a change is
+  reviewed like code.
+- **Money needs my word.** A command that can raise the bill, such as a bigger machine or a higher quota, is refused until
+  I agree in writing. One letter opens one change.
+
 ## Personal data: from a law to a mechanism
 
 The product was built to talk to people in Europe, the UK and the US, so several privacy laws applied at once. A privacy
