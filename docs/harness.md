@@ -1,14 +1,27 @@
 # Instructions are not controls
 
-*How I ran a team of AI agents, and what kept their work reliable.*
+*How I ran a team of AI agents, and what helped keep their work reliable.*
+
+Capable agents do not become a reliable team by themselves. I designed how mine worked: who does what, who checks it, what
+counts as done, and which rules are enforced by code. The aim was work I could predict and check, not only code written
+faster.
+
+It grew inside Ligra, an experimental conversational AI agent for sales, onboarding and support. Ligra ran in production
+with test conversations. But a model did not take the same document apart into the same facts twice: one price list, read
+ten times, gave between 22 and 35 facts. No product I reviewed solved this, and an agent that quotes prices to buyers cannot
+stand on such a base, so work on the product stopped in December 2026. The way of working is what stayed, and tools like
+crew-guards come from it.
 
 Open Claude Code and you have a capable agent with tools, permissions and a loop. It is easy to think the job is done.
 It does not know what "finished" means in your company, who may change what, or which mistake was made here last week.
 **That knowledge is the project's own harness, and you have to build it.**
 
 The usual first attempt is a longer instruction file. It helps, until the agent is busy with something else. "Do not
-restore a file that has uncommitted changes" was written down and broken four times. The agent knew the rule each time.
-It was thinking about a test.
+restore a file that has uncommitted changes" was written down and broken four times. The rule was in the instructions each time, and the agent was busy with a test.
+
+Then the rule became a guard, on 16 August. The project records show no work lost through a git command after that day. In
+the last three days of work the guard refused 55 commands. It does not see everything: on 21 August a script of our own
+damaged files twice, and git had no part in it.
 
 ## The method
 
@@ -22,6 +35,9 @@ Every recurring mistake went through the same steps:
    called by name.
 5. **Test both sides.** The mistake is stopped, and ordinary work passes. A guard that gets in the way is soon ignored.
 
+Not everything earned its place. I switched off an extra AI critic because it made too much noise, and removed four roles
+that nobody used any more.
+
 | Layer | What it is for | Example |
 |---|---|---|
 | Instructions | Intent and judgement | what the product promises, how to choose between two designs |
@@ -30,13 +46,16 @@ Every recurring mistake went through the same steps:
 | Guards, before an action | Stop a known mistake | the five in this repository |
 | Checks, after an action | Notice what was skipped | a commit with no review behind it |
 | Watchers, on the clock | Notice silence | an agent that has been waiting for hours |
-| Gates | Decide what "done" means | unsigned code cannot be committed |
+| Gates | Decide what "done" means | unsigned code is refused at the commit |
 
-The team grew from 3 defined roles in February to 32 in December, with 79 hook entries on ten kinds of event.
+The team grew from 3 defined roles in February to 32 in December, with 79 hook entries on ten kinds of event. A role is a job description, not an agent that is always running: in a typical hour about eight of
+them were active. A hook entry is one registered check, not a separate guard.
 
 ## One task, from request to done
 
 Agents are quick to say "done". So "done" was never the word of the agent that did the work.
+
+![One task from goal to close. Findings from four independent reviews return the task to work.](one-task.png)
 
 | Step | What happens | What makes it hold |
 |---|---|---|
@@ -48,14 +67,14 @@ Agents are quick to say "done". So "done" was never the word of the agent that d
 | **6. Commit** | The commit is checked against the signatures. | A local git hook refuses code nobody signed. It stops mistakes, not a determined person. |
 | **7. Close** | The task closes on proof: the signature and the commit. | A part of a task is recorded as a part. |
 
-Lead reviewers recorded about 4,500 verdicts in three months. **Almost half came back with findings,** on work its author
-had called finished. One task could be reviewed several times.
+Between 17 September and 24 December, lead reviewers recorded about 4,500 verdicts. **49% came back with findings,** on work its author
+had called finished. One task could be reviewed several times. A verdict is one review, not one bug.
 
 ## "The agents ignore my messages"
 
 That is how it looked. An agent finished, and three hours later its notice had still not reached the coordinator.
 
-Nobody was ignoring anything. Notices reached the coordinator only in the pauses between its
+Nobody was ignoring anything. I had two working sessions measured. Notices reached the coordinator only in the pauses between its
 own turns, 446 times out of 446. While it was busy, it heard nobody.
 
 - **A written outbox for every role.** Each entry has a number, an addressee and a kind: question, blocker, ready.
@@ -82,7 +101,7 @@ a lawyer. It has two channels, kept apart on purpose.
 It can follow my correspondence and cannot write as me. "Do not send from my account" is not a request here, it is access
 that was never granted. Two more rules: only the coordinator writes to people, and client data does not go into a letter.
 
-**What it looks like in practice.** The agent sent the draft of this page to a reviewer. The reply had seven questions
+**What it looks like in practice.** The agent sent the draft of this page to a collaborator who reviews the project documentation. The reply had seven questions
 about the numbers and the design. The agent checked the project's records and answered six of them, correcting three of
 our own claims on the way. The seventh was how to describe the project in public. That was my decision, so it brought the
 question to me.
@@ -143,3 +162,13 @@ are kept.
 3. Silence is a state. Measure it.
 4. Give access that matches the job, instead of asking for restraint.
 5. A good refusal explains the way forward.
+
+## From AI experiments to business operations
+
+Little of this is about code. One owner for each task, a result that can be checked, access that fits the job, a second
+pair of eyes, a signal when work stops: a sales team or a support desk needs the same. I had worked on these questions with
+people, in a regional organisation of about 400 in financial services, before I worked on them with agents.
+
+What stayed with me is the experience: how to lead a team of AI agents, how to test what AI promises, and how to tell when a
+technology is not ready. Choosing a model is the smaller part of bringing AI into a company. The larger part is deciding who
+answers for what when people and AI work together.

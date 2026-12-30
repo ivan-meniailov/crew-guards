@@ -6,7 +6,7 @@
     {
       "name": "crew-guards",
       "source": "./",
-      "description": "Keeps several AI agents in one repository from destroying each other's work."
+      "description": "Helps several AI agents work on one project without destroying each other's work. A plugin for Claude Code."
     }
   ]
 }
