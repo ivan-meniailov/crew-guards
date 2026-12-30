@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import re
 
-from crew_guards.repo import JUST_CLAIMED_S, Ledger, Repo, Writer, git
+from crew_guards.repo import JUST_CLAIMED_S, NO_COMMIT, Ledger, Repo, Writer, answer, git
 from crew_guards.shell import Command, is_dynamic
 
 PASS = "If this is what you mean to do, repeat the command with the comment `# crew-guards: ok`."
@@ -74,26 +74,65 @@ def _listed(files: list[str], shown: int = 8) -> str:
 # ── 1. restore: a command that throws away uncommitted work ─────────────────────────────────
 
 
-def erased(command: Command) -> tuple[str, list[str]] | None:
-    """(a directory of the checkout, the work in it that this command would erase), or None."""
+def newly_added(command: Command) -> list[str]:
+    """The files unknown to git that this `git add` makes known: from then on a reset deletes them."""
+    call = git_call(command)
+    if call is None or call[1] not in ("add", "stage"):
+        return []
+    options, words, after = _split(call[2])
+    if _has(options, "nu", "--dry-run", "--update"):
+        return []
+    paths = _paths(words + (after or []))
+    if not paths and (_has(options, "A", "--all") or any(o.startswith("--pathspec-from-file") for o in options)):
+        paths = [":/"]
+    return _unknown(call[0], paths, ignored=_has(options, "f", "--force"))
+
+
+def _unknown(cwd: str, paths: list[str], ignored: bool) -> list[str]:
+    flags = [] if ignored else ["--exclude-standard"]
+    out = answer(cwd, "ls-files", "--others", "--full-name", "-z", *flags, "--", *paths) if paths else ""
+    return [name for name in out.split("\0") if name]
+
+
+def _lost_new(cwd: str, sub: str, args: list[str], added: list[str]) -> list[str]:
+    """Which of the files added earlier in the line this command would delete."""
+    options, words, after = _split(args)
+    force = _has(options, "f", "--force")
+    if (sub == "reset" and "--hard" in options) or (sub == "switch" and (force or "--discard-changes" in options)) \
+            or (sub == "checkout" and force and after is None and len(words) < 2):
+        return added
+    if (sub == "rm" and force and "--cached" not in options) or (
+            sub == "restore" and _has(options, "S", "--staged") and _has(options, "W", "--worktree")):
+        named = set(_unknown(cwd, _paths(words + (after or [])), ignored=True))
+        return [name for name in added if name in named]
+    return []
+
+
+def erased(command: Command, added: list[str] | None = None) -> tuple[str, list[str]] | None:
+    """(a directory of the checkout, the work in it that this command would erase), or None.
+
+    `added`: the new files that a `git add` earlier in the same line has made known to git.
+    """
     call = git_call(command)
     if call is None:
         return None
     cwd, sub, args = call
     if command.writes and sub in ("show", "cat-file"):  # `git show HEAD:app.py > app.py`
         paths = [os.path.join(command.cwd or cwd, w) for w in command.writes if not is_dynamic(w)]
-        lost = [line for path in paths if os.path.isfile(path)
+        lost = [line for path in paths if os.path.isfile(path) and Repo.at(os.path.dirname(path))
                 for line in _changes(os.path.dirname(path), "HEAD", [path], index=False)]
     else:
         lost = _lost(cwd, sub, args)
+        if added:
+            lost = lost + [f"{name} (never committed)" for name in _lost_new(cwd, sub, args, added)]
     if not lost:
         return None
     removed = sub == "worktree"
     return os.path.join(cwd, _split(args)[1][1]) if removed else cwd, lost
 
 
-def restore(command: Command) -> str | None:
-    found = erased(command)
+def restore(command: Command, added: list[str] | None = None) -> str | None:
+    found = erased(command, added)
     call = git_call(command)
     if found is None or call is None:
         return None
@@ -133,7 +172,7 @@ def _lost(cwd: str, sub: str, args: list[str]) -> list[str]:
         if _has(options, "n", "--dry-run") or _has(options, "X") or not _has(options, "f", "--force"):
             return []
         flags = ["-d"] if _has(options, "d") else []
-        out = git(cwd, "clean", "-n", *flags, "--", *_paths(words + (after or []))) or ""
+        out = answer(cwd, "clean", "-n", *flags, "--", *_paths(words + (after or [])))
         return [line.replace("Would remove ", "", 1) + " (never committed)" for line in out.splitlines()]
     if sub == "worktree" and words[:1] == ["remove"] and _has(options, "f", "--force") and len(words) > 1:
         path = os.path.join(cwd, words[1])
@@ -167,10 +206,12 @@ def _changes(cwd: str, against: str | None, paths: list[str], index: bool = True
     """
     if not paths:
         return []
+    if against and git(cwd, "rev-parse", "--verify", "--quiet", against) is None:
+        against = NO_COMMIT
     found: dict[str, str] = {}
     for base in ([against], ["--cached", against]) if against and index else ([against] if against else [],):
-        out = git(cwd, "diff", "--numstat", "--no-renames", "--no-ext-diff", *base, "--", *paths)
-        for line in (out or "").splitlines():
+        out = answer(cwd, "diff", "--numstat", "--no-renames", "--no-ext-diff", *base, "--", *paths)
+        for line in out.splitlines():
             added, removed, name = line.split("\t", 2)
             found.setdefault(name, f"{name} (+{added} -{removed})")
     return list(found.values())
@@ -211,7 +252,7 @@ def _taken(repo: Repo, cwd: str, sub: str, args: list[str]) -> list[str]:
             return repo.dirty(untracked=False)
         if after or "--dry-run" in options:
             return []
-        staged = git(repo.top, "diff", "--cached", "--name-only", "--no-renames", "-z") or ""
+        staged = answer(repo.top, "diff", "--cached", "--name-only", "--no-renames", "-z")
         return [name for name in staged.split("\0") if name]
     if _has(options, "npi", "--dry-run", "--patch", "--interactive"):
         return []
@@ -240,7 +281,7 @@ def stash(command: Command, repo: Repo) -> str | None:
     if call is None or call[1] != "stash" or call[2][:1] not in (["pop"], ["apply"], ["drop"], ["clear"]):
         return None
     action, wanted = call[2][0], [a for a in call[2][1:] if not a.startswith("-")]
-    listed = git(repo.top, "stash", "list", "--format=%gd%x09%gs") or ""
+    listed = answer(repo.top, "stash", "list", "--format=%gd%x09%gs")
     entries = [line.split("\t", 1) for line in listed.splitlines()]
     if action != "clear":
         name = wanted[0] if wanted else "stash@{0}"

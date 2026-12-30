@@ -113,8 +113,8 @@ That is the division I want: the agent carries the conversation, and the decisio
 ## Running the cloud from the command line
 
 The agents did not only write the code. They also ran it: the product on Google Cloud and the website on Cloudflare. They
-worked through the command-line tools, `gcloud` and `wrangler`, and not by clicking in a web console. A command can be
-checked before it runs, repeated and reviewed. A click cannot.
+worked through the command-line tools, `gcloud` and `wrangler`, and not by clicking in a web console. A command is
+easy to check before it runs, to repeat and to review. With clicks in a console that takes much more work.
 
 | Where | What the agents did there | What kept it safe |
 |---|---|---|
@@ -131,8 +131,9 @@ checked before it runs, repeated and reviewed. A click cannot.
 
 ## Personal data: from a law to a mechanism
 
-The product was built to talk to people in Europe, the UK and the US, so several privacy laws would apply from
-the first real visitor. It had no real users yet, and we built the protection before they came. A privacy
+The product was built to talk to people in Europe, the UK and the US, so we planned for
+the requirements of those markets. Which of them apply depends on the company and on the visitor. The product had no real
+users yet, and we built the protection before they came. A privacy
 policy is an instruction too: it says what should happen. We wanted the system to make it happen.
 
 We put the requirements on one map: GDPR and its UK version, the transparency rules of the EU AI Act, the cookie rules, US

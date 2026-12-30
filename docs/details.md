@@ -45,9 +45,12 @@ git for-each-ref refs/crew-guards/              # the copies
 git checkout refs/crew-guards/<name> -- app.py  # bring a file back
 ```
 
-Copies older than 14 days are removed by themselves, when a new one is made and when a session ends. Files named in
-`.gitignore` are not copied. If the copy cannot be made, the command is refused. Keep files with passwords in
-`.gitignore`: otherwise a copy of them stays in your local git until it is removed.
+Files named in `.gitignore` are neither protected nor copied, unless the same line adds them with `git add -f`. If the
+copy cannot be made, the command is refused. Keep files with passwords in `.gitignore`: otherwise a copy of them stays in
+your local git.
+
+After 14 days a copy is let go, when a new one is made and when a session ends. This removes its name (the git ref). Git
+deletes the data itself later, in its own cleanup, so this is housekeeping and not a secure erase.
 
 | Setting | Meaning |
 |---|---|
@@ -62,7 +65,8 @@ Copies older than 14 days are removed by themselves, when a new one is made and 
   reason goes back to the agent.
 - **A reader of shell commands, not a regex.** `echo "git add -A"` only prints text, and `git add -A;git push` is two commands, each read on its own.
 - **A ledger of who edits what** in the git directory of each checkout. It is never committed.
-- **It fails open.** If a guard breaks, the command goes ahead and you see why it was not judged. There is one exception:
+- **It fails open.** If a guard breaks, the command goes ahead and you see why it was not judged.
+  A question git did not answer is never taken for "nothing to lose". There is one exception:
   a command that needs a copy first does not run without it.
 
 ## Scope

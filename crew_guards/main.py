@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import subprocess
@@ -65,6 +64,7 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
         if "restore" in on:
             _keep(text, cwd)
         return None
+    added: dict[str, list[str]] = {}
     for command in commands(text, cwd):
         call = guards.git_call(command)
         repo = Repo.at(call[0] if call else command.cwd)
@@ -73,7 +73,8 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
         why = None
         if call:
             if "restore" in on:
-                why = guards.restore(command)
+                why = guards.restore(command, added.get(repo.top))
+                added.setdefault(repo.top, []).extend(guards.newly_added(command))
             if why is None and "stash" in on:
                 why = guards.stash(command, repo)
             if why is None and "sweep" in on:
@@ -90,19 +91,29 @@ def _bash(text: str, cwd: str, me: Writer, on: list[str]) -> str | None:
 def _keep(text: str, cwd: str) -> None:
     """The agent insists on a command that erases work: save a copy, say where, let it go on."""
     kept: dict[str, str] = {}
+    trouble: list[str] = []
+    added: dict[str, list[str]] = {}
     for command in commands(text, cwd):
-        found = guards.erased(command)
+        call = guards.git_call(command)
+        here = Repo.at(call[0]) if call else None
+        if here is None:
+            continue
+        found = guards.erased(command, added.get(here.top))
+        added.setdefault(here.top, []).extend(guards.newly_added(command))
         repo = Repo.at(found[0]) if found else None
         if repo and repo.top not in kept:
             try:
-                kept[repo.top] = repo.save()
+                kept[repo.top] = repo.save(added.get(repo.top, []))
             except (OSError, subprocess.SubprocessError) as error:
                 raise NotKept(error) from error
-            with contextlib.suppress(Exception):  # tidying up must not stop the command
+            try:
                 repo.drop_old_copies()
+            except Exception as error:  # tidying up must not stop the command, and must not fail in silence
+                trouble.append(f"crew-guards: old copies in {repo.top} were not removed ({error})")
     if kept:
         said = "\n".join(f"crew-guards: the work in {top} was saved before this command. To get a file back: "
                          f"git checkout {SAVED}{name} -- <file>" for top, name in kept.items())
+        said = "\n".join([said, *trouble])
         print(json.dumps({"systemMessage": said, "hookSpecificOutput": {
             "hookEventName": "PreToolUse", "additionalContext": said}}))
 

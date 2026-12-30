@@ -209,3 +209,89 @@ def test_the_user_chooses_how_long_copies_are_kept(repo, days, left):
     old_copy(repo, "old", 15)
     repo.hook({"hook_event_name": "SessionEnd"}, CREW_GUARDS_KEEP_DAYS=days)
     assert len(saved(repo)) == left
+
+
+# ── a new file that `git add` hands to git in the same line ──
+
+NEW_FILE_LOST = [
+    "git add new.txt && git reset --hard",
+    "git add . && git reset --hard",
+    "git add -A; git checkout -f",
+    "git add --all && git switch --discard-changes main",
+    "git add new.txt && git rm -f new.txt",
+    "git add new.txt && git restore --staged --worktree new.txt",
+    "git -C . add new.txt && git -C . reset --hard",
+]
+
+
+@pytest.mark.parametrize("command", NEW_FILE_LOST)
+def test_a_new_file_added_in_the_same_line_is_seen(repo, command):
+    repo.write("new.txt", "never committed\n")
+    assert "new.txt" in repo.bash(command)
+
+
+@pytest.mark.parametrize("command", NEW_FILE_LOST)
+def test_git_really_erases_that_file_and_the_copy_holds_it(repo, command):
+    repo.write("new.txt", "never committed\n")
+    assert repo.bash(command + "  # crew-guards: ok") is None
+    subprocess.run(command, shell=True, cwd=repo.path, check=True, capture_output=True)
+    assert not (repo.path / "new.txt").exists()
+    assert repo.git("show", saved(repo)[0] + ":new.txt") == "never committed\n"
+
+
+@pytest.mark.parametrize("command", [
+    "git reset --hard",  # git leaves a file it does not know
+    "git add app.py && git reset --hard",
+    "git add -u && git reset --hard",
+    "git add -n new.txt && git reset --hard",
+    "git add new.txt && git reset",
+    "git add new.txt && git rm -f --cached new.txt",
+    "git reset --hard && git add new.txt",
+])
+def test_a_new_file_that_stays_is_no_reason_to_refuse(repo, command):
+    repo.write("new.txt", "never committed\n")
+    assert repo.bash(command) is None
+    subprocess.run(command, shell=True, cwd=repo.path, check=True, capture_output=True)
+    assert (repo.path / "new.txt").exists()
+
+
+def test_an_ignored_file_added_by_force_is_seen_and_saved(repo):
+    repo.write(".gitignore", "*.log\n")
+    repo.git("add", ".gitignore")
+    repo.git("commit", "-qm", "ignore")
+    repo.write("run.log", "kept by nobody\n")
+    assert repo.bash("git add . && git reset --hard") is None
+    assert "run.log" in repo.bash("git add -f run.log && git reset --hard")
+    assert repo.bash("git add -f run.log && git reset --hard  # crew-guards: ok") is None
+    assert repo.git("show", saved(repo)[0] + ":run.log") == "kept by nobody\n"
+
+
+# ── a failure is said out loud ──
+
+
+def test_a_git_that_gives_no_answer_is_not_taken_for_nothing_to_lose(repo):
+    repo.write("app.py", "changed\n")
+    (repo.path / ".git" / "index").write_bytes(b"broken")
+    done = repo.hook({"tool_name": "Bash", "tool_input": {"command": "git reset --hard"}})
+    assert done.returncode == 1 and "not judged" in done.stderr and "gave no answer" in done.stderr
+
+
+def test_a_cleanup_that_fails_is_said_and_the_command_goes_on(repo):
+    repo.write("app.py", "changed\n")
+    done = repo.hook({"tool_name": "Bash", "tool_input": {"command": "git reset --hard  # crew-guards: ok"}},
+                     CREW_GUARDS_KEEP_DAYS="two weeks")
+    assert done.returncode == 0 and "were not removed" in json.loads(done.stdout)["systemMessage"]
+
+
+def test_work_staged_before_the_first_commit_is_seen(repo):
+    fresh = repo.path / "fresh"
+    fresh.mkdir()
+    subprocess.run("git init -q && echo idea > a.txt && git add a.txt", shell=True, cwd=fresh, check=True)
+    assert "a.txt" in repo.bash("cd fresh && git reset --hard")
+
+
+def test_a_file_written_outside_any_repository_is_no_failure(repo, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside") / "copy.py"
+    outside.write_text("old\n")
+    done = repo.hook({"tool_name": "Bash", "tool_input": {"command": f"git show HEAD:app.py > {outside}"}})
+    assert done.returncode == 0 and done.stderr == ""
